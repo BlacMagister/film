@@ -1,0 +1,48 @@
+name: Surat Langit • GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: film-pages
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Siapkan film dan pemutar
+        run: |
+          mkdir -p public
+          cp web/index.html public/index.html
+          cp assets/poster.jpg public/poster.jpg
+          cp Surat-Langit.mp4 public/film.mp4
+          cp build/Surat-Langit.html public/3d.html
+          test -s public/film.mp4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

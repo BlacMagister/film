@@ -1,0 +1,19 @@
+{
+  "name": "surat-langit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 3000",
+    "model": "blender -b -t 2 --factory-startup --python-exit-code 1 -P tools/studio.py",
+    "render": "python3 tools/offline.py",
+    "render:browser": "python3 tools/render.py",
+    "build": "node tools/package.mjs",
+    "test": "npm run build && node tools/check.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.11"
+  }
+}

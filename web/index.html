@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b101e">
+  <meta property="og:title" content="Surat Langit">
+  <meta property="og:image" content="https://blacmagister.github.io/film/poster.jpg">
+  <meta name="description" content="Di atas teluk menjelang senja, seekor bangau kertas mengepakkan sayapnya. Film pendek animasi tanpa dialog.">
+  <title>Surat Langit</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:#fff2dc;background:radial-gradient(ellipse at 34% 23%,#20233c,#080b13 78%);display:grid;place-items:center;min-height:100vh;min-height:100dvh;font:15px system-ui,sans-serif}
+    main{width:min(94vw,1540px,calc((100dvh - 120px)*16/9));padding:16px 0}
+    header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    header{margin-bottom:17px}
+    h1{display:flex;align-items:center;gap:.48em;font:normal clamp(23px,2.5vw,36px)/1 Georgia,serif;letter-spacing:-.05em;margin:0}
+    svg{width:1.22em}
+    small{color:#ebd8bd;font-size:clamp(10px,1vw,13px);letter-spacing:.1em}
+    video{display:block;background:#010309;width:100%;aspect-ratio:16/9;box-shadow:0 14px 44px #0608117a;border-radius:6px}
+    footer{justify-content:flex-end;margin-top:12px;gap:24px}
+    a{color:#ffe1b5;text-decoration:none;font-size:14px;padding:6px 0}
+    a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+    @media(orientation:landscape) and (max-height:540px){header,footer{display:none}main{width:min(100vw,177.77778dvh);padding:0}video{border-radius:0}}
+    @media(max-width:550px){main{width:100%}header,footer{padding:0 13px}video{border-radius:0}footer{justify-content:space-between}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>
+        <svg aria-hidden="true" viewBox="0 0 58 32"><path fill="#ffd398" d="M0 5l20 11L15 0l20 18 9-14 14 5-11-1-9 17-13 6z"/><path fill="#eb805e" d="M0 5l25 26 2-10zm25 26 13-6-11-4z"/><path fill="#fff7d4" d="M15 0l12 21 11 4z"/></svg>
+        <span>Surat <i>Langit</i></span>
+      </h1>
+      <small>00:28 &nbsp; / &nbsp; 1080p</small>
+    </header>
+    <video src="./film.mp4" poster="./poster.jpg" controls autoplay muted playsinline aria-label="Surat Langit, film pendek tanpa dialog"></video>
+    <footer><a href="./3d.html">Versi 3D</a><a href="./film.mp4" download="Surat-Langit.mp4">Unduh MP4 ↓</a></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080c18">
+  <title>Surat Langit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="importmap">
+    {"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main id="cinema" aria-label="Surat Langit, film animasi tanpa dialog">
+    <canvas aria-label="Seorang gadis melepas bangau kertas di atas kota pesisir."></canvas>
+    <div class="shade"></div>
+    <div id="status" role="status">Memuat film…</div>
+    <section id="cover" aria-label="Judul">
+      <svg viewBox="0 0 58 32" aria-hidden="true"><path fill="#ffd398" d="M0 5l20 11L15 0l20 18 9-14 14 5-11-1-9 17-13 6z"/><path fill="#eb805e" d="M0 5l25 26 2-10zm25 26 13-6-11-4z"/><path fill="#fff7d4" d="M15 0l12 21 11 4z"/></svg>
+      <h1>Surat <i>Langit</i></h1>
+    </section>
+    <div class="controls" hidden>
+      <button id="play" type="button" title="Putar (Spasi)" aria-label="Putar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" fill="currentColor" d="M6 3L21 12 6 21Z"/></svg>
+      </button>
+      <time id="elapsed">00:00</time>
+      <input type="range" id="seek" min="0" max="28" step="0.01" value="0" aria-label="Posisi film">
+      <time>00:28</time>
+      <select id="quality" aria-label="Resolusi" title="Resolusi render">
+        <option value="1920">1080p</option><option value="1280">720p</option><option value="854">480p</option>
+      </select>
+      <button id="full" type="button" title="Layar penuh (F)" aria-label="Layar penuh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2" fill="none" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+    </div>
+  </main>
+  <script type="module" src="./src/player.js"></script>
+</body>
+</html>

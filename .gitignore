@@ -1,0 +1,8 @@
+node_modules/
+*.blend[0-9]*
+__pycache__/
+*.part*
+build/
+
+.venv/
+.ruff_cache/
