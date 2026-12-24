@@ -1,2 +1,0 @@
-const {bundle}=require('@remotion/bundler'),{selectComposition,renderMedia}=require('@remotion/renderer');
-(async()=>{let opts={serveUrl:await bundle({entryPoint:require.resolve('./Remotion.tsx')}),browserExecutable:'/usr/bin/chromium',chromiumOptions:{disableWebSecurity:false}};let composition=await selectComposition({...opts,id:'Film'});await renderMedia({...opts,composition,frameRange:[0,299],scale:0.5,codec:'h264',outputLocation:'output/sample.mp4',concurrency:2})})()
