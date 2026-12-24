@@ -16,6 +16,7 @@ const result = await build({
 const js = result.outputFiles[0].text
   .replaceAll('./assets/bay.png', inline('assets/bay.png', 'image/png'))
   .replaceAll('./assets/cast.glb', inline('assets/cast.glb', 'model/gltf-binary'))
+  .replaceAll('./assets/surat-langit.m4a', inline('assets/surat-langit.m4a', 'audio/mp4'))
   .replace(/<\/script/gi, '<\\/script');
 const html = utf8('index.html')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/, '')

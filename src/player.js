@@ -2,6 +2,7 @@ const get = (id) => document.getElementById(id);
 const main = get('cinema'),
   canvas = document.querySelector('canvas');
 const play = get('play'),
+  mute = get('mute'),
   seek = get('seek'),
   quality = get('quality');
 const status = get('status'),
@@ -24,6 +25,26 @@ async function start() {
     status.hidden = cover.hidden = true;
     return;
   }
+  // Use the media clock even when muted so slow frames never delay a sound cue.
+  let sound = new Audio('./assets/surat-langit.m4a');
+  function silentPlayback() {
+    sound?.pause();
+    sound = null;
+    mute.hidden = true;
+    started = performance.now() - t * 1000;
+  }
+  sound.onerror = silentPlayback;
+  sound.onpause = () => {
+    if (sound && !sound.ended && sound.paused && playing) toggle(false);
+  };
+  mute.onclick = () => {
+    sound.muted = !sound.muted;
+    const label = sound.muted ? 'Aktifkan suara' : 'Bisukan';
+    mute.setAttribute('aria-label', label);
+    mute.title = label + ' (M)';
+    get('waves').setAttribute('d', sound.muted ? 'M16 9l6 6m0-6-6 6' : 'M15 8q4 4 0 8M18 5q7 7 0 14');
+    show();
+  };
   quality.value = window.innerWidth < 960 ? '1280' : '1920';
   function refresh() {
     paint(cover.hidden ? t : 11.56);
@@ -42,13 +63,15 @@ async function start() {
   quality.addEventListener('change', resetSize);
   function jump(t1) {
     t = Math.max(0, Math.min(t1, duration));
-    started = performance.now() - t * 1000;
+    if (sound) sound.currentTime = t;
+    else started = performance.now() - t * 1000;
     cover.hidden = true;
     refresh();
-    show();
+    updatePlay();
   }
   function tick(now) {
-    t = Math.min(duration, Math.max(0, (now - started) / 1000));
+    const time = sound?.currentTime ?? (now - started) / 1000;
+    t = sound?.ended ? duration : Math.min(duration, Math.max(0, time));
     refresh();
     if (t >= duration) toggle(false);
     else raf = requestAnimationFrame(tick);
@@ -57,11 +80,18 @@ async function start() {
     playing = next;
     cancelAnimationFrame(raf);
     if (playing) {
-      if (t >= duration) t = 0;
+      if (t >= duration) jump(0);
       cover.hidden = true;
-      started = performance.now() - t * 1000;
+      if (sound) {
+        sound.play().catch((error) => {
+          if (error.name !== 'AbortError') silentPlayback();
+        });
+      } else started = performance.now() - t * 1000;
       raf = requestAnimationFrame(tick);
-    }
+    } else sound?.pause();
+    updatePlay();
+  }
+  function updatePlay() {
     const title = playing ? 'Jeda' : t >= duration ? 'Putar ulang' : 'Putar';
     play.setAttribute('aria-label', title);
     play.title = title + ' (Spasi)';
@@ -79,11 +109,13 @@ async function start() {
     full.setAttribute('aria-label', full.title);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.target === quality) return;
+    if (e.target === quality || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === 'Space') {
+      if (e.target === mute || e.target === full) return;
       e.preventDefault();
-      toggle(!playing);
+      if (!e.repeat) toggle(!playing);
     }
+    if (e.code === 'KeyM' && sound && !e.repeat) mute.click();
     if (e.code === 'KeyF' && !full.hidden) full.click();
     if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
       e.preventDefault();

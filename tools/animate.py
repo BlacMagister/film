@@ -12,6 +12,11 @@ timeline = json.loads((ROOT / "build/camera.json").read_text())
 scene = bpy.context.scene
 scene.render.fps = 24
 scene.frame_end = len(timeline["frames"])
+sound = scene.sequence_editor_create().sequences.new_sound(
+    "Surat Langit", str(ROOT / "assets/surat-langit.m4a"), 1, 1
+)
+sound.sound.pack()
+scene.sync_mode = "AUDIO_SYNC"
 scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
 scene.render.resolution_percentage = 100
 scene.render.engine = "CYCLES"

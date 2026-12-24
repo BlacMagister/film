@@ -9,7 +9,7 @@ const renderer =
 if (web) renderer.setSize(1280, 720, false);
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(33, 16 / 9, 1, 5000);
-const { PI, sin, cos, pow, min, max } = Math;
+const { PI, sin, cos, min, max } = Math;
 const vec = (...a) => new T.Vector3(...a);
 const lerp = (a, b, f) => a + (b - a) * f;
 const clamp = (t) => max(0, min(1, t));
@@ -62,10 +62,21 @@ void main(){
  vec2 uv=(vUv-.5)*view.z+view.xy;
  float d=exp2(view.w)*.00028*smoothstep(1.,3.,view.w);
  vec2 stepUV=vec2(d,d*1.77778);
- vec3 c=(textureLod(bay,uv+stepUV,view.w).rgb+textureLod(bay,uv-stepUV,view.w).rgb
-   +textureLod(bay,uv+stepUV*vec2(1.,-1.),view.w).rgb+textureLod(bay,uv-stepUV*vec2(1.,-1.),view.w).rgb)*.25;
+ vec3 c;
+ if(view.w<1.){
+   // Restore local contrast only in the wide shots, without sharpening the bokeh.
+   c=textureLod(bay,uv,view.w).rgb;
+   vec3 detail=c-textureLod(bay,uv,view.w+1.3).rgb;
+   c+=clamp(detail,-.09,.09)*(.34*(1.-view.w));
+ }else{
+   c=(textureLod(bay,uv+stepUV,view.w).rgb+textureLod(bay,uv-stepUV,view.w).rgb
+     +textureLod(bay,uv+stepUV*vec2(1.,-1.),view.w).rgb+textureLod(bay,uv-stepUV*vec2(1.,-1.),view.w).rgb)*.25;
+ }
  float water=(1.-smoothstep(.32,.378,uv.y))*smoothstep(.065,.24,uv.y);
- c+=water*.074*exp(-14.*abs(uv.x-.693))*sin(uv.y*534.+time*4.+sin(153.*uv.x))*vec3(1.,.88,.44);
+ float ripple=sin(uv.y*534.+time*3.2+1.7*sin(153.*uv.x+time*.8));
+ float glints=sin(uv.y*912.-time*2.1+2.*sin(97.*uv.x+uv.y*74.));
+ c+=water*(1.-smoothstep(.7,3.,view.w))*exp(-14.*abs(uv.x-.693))
+    *(.045*ripple+.037*glints)*vec3(1.,.88,.44);
  gl_FragColor=vec4(c,1.);
 }`,
   { bay: { value: bay }, view, time: clock },
@@ -135,11 +146,15 @@ for (const obj of [...cast.scene.children]) {
     uniform int kind;
     void main(){
       vec3 c=pigment;
-      if(kind==6)c+=glow*vec3(.158,.10,.037);
+      if(kind==6){
+        // Keep the seal and the creases legible under the warm halo.
+        c*=vec3(.975,.956,.934);
+        c+=(1.-c)*glow*vec3(.14,.16,.09);
+      }
       else {
         float d=dot(normalize(cross(dFdx(world),dFdy(world))),vec3(.91,.32,.24));
         c*=vec3(.98,.919,.957)+.037*sin(world.y*.04);
-        if(kind==9 || kind==5) d*=.44;
+        if(kind==9 || kind==5 || kind==10) d*=.44;
         c+=smoothstep(.59,.99,d)*vec3(.21,.121,.041);
         c+=smoothstep(.89,1.,d)*vec3(.36,.22,.064);
         c+=.038*vec3(.21,.62,1.)*(1.-smoothstep(20.,145.,world.y));
@@ -192,7 +207,7 @@ const flap = (w, a) => {
   w[1].rotation.x = a;
 };
 function perform(t) {
-  const inhale = sin(2.8 * t);
+  const inhale = sin(1.62 * t + 0.21 * sin(0.78 * t));
   const lift = ease(9.92, 12.95, t),
     rest = ease(14, 21, t);
   const gather = ease(8.4, 10.05, t) - ease(10.05, 11.16, t);
@@ -200,12 +215,12 @@ function perform(t) {
   const follow = ease(11.31, 14.21, t);
   const gust = ease(10, 12.5, t) - ease(14, 21, t);
   const tilt = -0.315 + 0.149 * look + 0.38 * follow - 0.09 * rest + 0.016 * inhale - 0.059 * gather;
-  const breath = sin(t * 2.25) * 0.54;
+  const breath = 0.48 * inhale + 0.53 * gather;
   torso.position.set(-0.26 * inhale - 1.34 * gather + 1.37 * gust, breath, 0);
   head.rotation.set(-0.015 * sin(1.85 * t), -0.086 * look + 0.17 * follow, tilt);
   head.position.set(1.4 - 6 * sin(tilt), 149.55 + 0.36 * inhale, 0);
-  pendant.rotation.z = -tilt - 0.3 - 0.27 * sin(4.92 * t) + 0.07 * cos(7 * t) - 0.2 * gust;
-  wind.value = 0.74 + 0.2 * sin(t * 2) + 0.69 * gust;
+  wind.value = 0.68 + 0.14 * sin(t * 1.73) + 0.1 * sin(t * 0.73) + 0.57 * gust;
+  pendant.rotation.z = -tilt - 0.24 - 0.16 * wind.value * sin(4.92 * t) + 0.04 * cos(7 * t) - 0.2 * gust;
   smile.value = ease(19.86, 21.39, t);
   const blink = [1.55, 7.88, 10.05, 20.79, 24.2].reduce(
     (k, a) =>
@@ -217,10 +232,11 @@ function perform(t) {
   );
   eye.visible = blink < 0.75;
   parts.Shut.visible = !eye.visible;
+  eye.position.y = -1 - 0.51 * blink;
   eye.scale.y = 1 - 0.81 * blink + 0.097 * (look - follow) - 0.154 * smile.value;
   parts.Brow.position.y = -0.22 * blink + 0.39 * (look - follow) + 0.18 * smile.value;
-  sleeve.rotation.z = 0.033 * sin(2.6 * t) - 0.176 * gather + 0.99 * lift - 1.25 * rest;
-  arm.rotation.z = 0.04 * inhale + 0.03 + 0.48 * gather - 0.28 * lift - 1.04 * rest;
+  sleeve.rotation.z = 0.019 * inhale - 0.176 * gather + 0.99 * lift - 1.25 * rest;
+  arm.rotation.z = 0.024 * sin(1.62 * t - 0.44) + 0.03 + 0.48 * gather - 0.28 * lift - 1.04 * rest;
   hand.rotation.z =
     -0.76 * (sleeve.rotation.z + arm.rotation.z) -
     0.06 * gather +
@@ -231,18 +247,19 @@ function perform(t) {
   return hand.localToWorld(vec(8, 3.41, 0));
 }
 const origin = perform(release);
+const launchTilt = hand.rotation.z + arm.rotation.z + sleeve.rotation.z;
 const flight = (u) => {
-  const x = min(u, 9);
+  // Ease out of the rising palm before settling into a shallow bank.
+  const x = min(u, 9) * (1 - 0.83 * Math.exp(-7 * u));
   return vec(
     origin.x + 12 * x + (24 * x * x) / (1 + x * 0.28),
-    origin.y + 29 * x + 6.4 * sin(3.3 * x) + 5.7 * sin(x),
-    origin.z - 12 * x * x - 10 * sin(x * 2.27) * x,
+    origin.y + 29 * x + 4.3 * sin(3.3 * x) + 5.7 * sin(x),
+    origin.z - 12 * x * x - 3.4 * sin(x * 1.88) * x,
   );
 };
 const flock = [];
 for (let i = 0; i < 17; i++) {
   const f = bird.clone();
-  f.scale.setScalar(0.46 + 0.43 * (0.5 + 0.5 * sin(i * 37)));
   scene.add(f);
   flock.push(f);
 }
@@ -250,7 +267,7 @@ function pose(t) {
   clock.value = t;
   const u = t - release,
     palm = perform(t);
-  glow.value = ease(4.7, 6.66, t) * (0.67 + 0.19 * sin(t * 6) + 0.12 * sin(13 * t));
+  glow.value = ease(4.7, 6.66, t) * (0.68 + 0.14 * sin(t * 4.1) + 0.06 * sin(7 * t));
   burst.value = expPulse(t, 6.94, 0.19) + expPulse(t, 12.97, 0.32) + expPulse(t, 26.6, 0.43);
   if (u < 0) {
     bird.position.copy(palm);
@@ -264,18 +281,19 @@ function pose(t) {
     const vel = flight(u + 0.03).sub(flight(max(0, u - 0.03)));
     const f = ease(0, 0.73, u);
     bird.rotation.set(
-      0.15 * sin(u * 3) + 0.25 * sin(u * 2.3),
-      lerp(-0.23, Math.atan2(-vel.z, vel.x), f),
-      lerp(0.29, 0.55 * Math.atan2(vel.y, Math.hypot(vel.x, vel.z)), f),
+      lerp(0.08 * sin(t * 4), 0.1 * sin(u * 3) + 0.19 * sin(u * 2.3), f),
+      lerp(-0.23 + 0.04 * sin(t * 3), Math.atan2(-vel.z, vel.x), f),
+      lerp(launchTilt, 0.55 * Math.atan2(vel.y, Math.hypot(vel.x, vel.z)), f),
     );
   }
   const awake = ease(5.5, 7.61, t);
   const a = lerp(0.54 + 0.022 * sin(4 * t), 0.87 + 0.095 * cos(5 * t), awake);
   const beat = 8.35 * u - 1.04 * sin(1.62 * u);
-  flap(wings, lerp(a, 0.05 + 0.78 * cos(beat) * (0.64 + 0.35 * cos(1.85 * u)), ease(-0.35, 0.12, u)));
+  flap(wings, lerp(a, 0.14 + 0.7 * cos(beat) * (0.64 + 0.35 * cos(1.85 * u)), ease(-0.35, 0.12, u)));
   for (const [i, f] of flock.entries()) {
-    f.visible = t > 14 && t < 19.75;
+    f.visible = t >= 14.25 && t < 19.75;
     if (!f.visible) continue;
+    f.scale.setScalar(0.46 + 0.43 * (0.5 + 0.5 * sin(i * 37)));
     const side = i % 2 ? 1 : -1,
       k = 1 + Math.floor(i / 2),
       v = u - 0.35 - 0.16 * k;
@@ -307,17 +325,22 @@ function background(x, y, zoom, blur) {
   view.value.set(max(v / 2, min(1 - v / 2, x)), max(v / 2, min(1 - v / 2, y)), v, blur);
   sun.value.set(0.5 + (0.691 - view.value.x) / v, 0.5 + (0.425 - view.value.y) / v);
 }
+// Carry some camera velocity across cuts while easing into each composition.
+function dolly(t, start, end) {
+  const x = (t - start) / (end - start);
+  return lerp(x, ease(0, 1, x), 0.42);
+}
 function direct(t) {
   const p = bird.position;
   const a = head.getWorldPosition(vec());
   person.visible = t < 14.25 || t >= 19.75;
   exposure.value = ease(0, 0.85, t) * (1 - ease(27, 28, t));
   if (t < 4) {
-    const f = t / 4;
+    const f = dolly(t, 0, 4);
     lens(41 - 22 * f, 85 + 29 * f, 1, 248 - 126 * f, -0.24 + 0.33 * f, 0.007 - f * 0.065, 0.028 * (1 - f));
     background(0.48 + 0.026 * f, 0.534 + 0.024 * f, 1.17 + 0.16 * f, 0.07 + 0.56 * f);
   } else if (t < 7.33) {
-    const f = (t - 4) / 3.33;
+    const f = dolly(t, 4, 7.33);
     lens(
       p.x + 1.7 - 1.6 * f,
       p.y + 3.61 + 1.44 * f,
@@ -329,11 +352,11 @@ function direct(t) {
     );
     background(0.614 - 0.069 * f, 0.456 + 0.094 * f, 2.61 - 0.26 * f, 3.7 + 0.24 * f);
   } else if (t < 10.25) {
-    const f = (t - 7.33) / 2.92;
+    const f = dolly(t, 7.33, 10.25);
     lens(a.x + 4.7, a.y - 1.53, a.z + 5, 28 - 9.5 * f, 0.19 - 0.16 * f, -0.044 - 0.025 * f, 0.021 * f);
     background(0.593 - 0.011 * f, 0.461 - 0.057 * f, 2.6 + 0.17 * f, 3.84);
   } else if (t < 14.25) {
-    const f = (t - 10.25) / 4;
+    const f = dolly(t, 10.25, 14.25);
     lens(
       19 + f * 12,
       129 + 24 * ease(10.3, 13.6, t) + 13 * ease(13, 14.5, t),
@@ -345,7 +368,7 @@ function direct(t) {
     );
     background(0.56 - 0.056 * f, 0.483 + 0.16 * f, 1.54 + 0.1 * f, 1.9 - 1.33 * f);
   } else if (t < 19.75) {
-    const f = (t - 14.25) / 5.5;
+    const f = dolly(t, 14.25, 19.75);
     const yaw = 0.06 * f + 0.81 * (1 - f);
     const h = 44 + 87 * f * f;
     lens(
@@ -355,15 +378,15 @@ function direct(t) {
       h,
       yaw,
       0.27 - 0.41 * f,
-      0.19 * cos(PI * 2 * f),
+      0.12 * cos(PI * 2 * f),
     );
     background(0.37 + 0.23 * f, 0.348 + 0.277 * f, 1.92 - 0.17 * f, 1.45 - 0.98 * f);
   } else if (t < 22.5) {
-    const f = (t - 19.75) / 2.75;
+    const f = dolly(t, 19.75, 22.5);
     lens(a.x + 5.6, a.y - 3.76, a.z + 5, 31 + 16 * f, 0.069 + 0.19 * f, -0.084 - 0.03 * f, -0.031 * f);
     background(0.594 - 0.025 * f, 0.402 + 0.079 * f, 2.14 - 0.27 * f, 3.4);
   } else {
-    const f = (t - 22.5) / 5.5;
+    const f = dolly(t, 22.5, 28);
     lens(26 + 79 * f, 112 - 11 * f, 1, 154 + 139 * f, -0.16 - 0.54 * f, -0.064 + 0.074 * f, -0.02 * (1 - f));
     background(0.555 - 0.052 * f, 0.595 - 0.091 * f, 1.45 - 0.44 * f, 0.81 * (1 - f));
   }
@@ -416,8 +439,8 @@ const dust = new T.Points(
           shift=shift+age*vec3(-min(97.,v*34.),-26.,min(160.,v*27.));
         }
         p=trail+shift;
-        shine=(time>19.75?0.:glow)*sin(age*3.14159)*(.6+.54*sin(time*9.+h*424.));
-        sz=(2.+h*13.)*(1.+burst);
+        shine=(time>19.75?0.:glow)*sin(age*3.14159)*(.54+.43*sin(time*6.+h*424.));
+        sz=(2.+h*12.)*(1.+.62*burst);
       }
       vec4 clip=projectionMatrix*viewMatrix*vec4(p,1.);
       gl_Position=clip;
@@ -461,10 +484,10 @@ const streaks = new T.Mesh(
     uniform float time;
     varying float op;
     vec3 path(float u){
-      float x=min(u,9.);
+      float x=min(u,9.)*(1.-.83*exp(-7.*u));
       return vec3(${origin.x},${origin.y},${origin.z})+vec3(12.*x+24.*x*x/(1.+x*.28),
-        29.*x+6.4*sin(3.3*x)+5.7*sin(x),
-        -12.*x*x-10.*sin(x*2.27)*x);
+        29.*x+4.3*sin(3.3*x)+5.7*sin(x),
+        -12.*x*x-3.4*sin(x*1.88)*x);
     }
     void main(){
       float f=position.x;
@@ -502,15 +525,15 @@ screen(
     float ref=glowAt(dist(vec2(.5)+(.5-sun)*.38),380.);
     float vignette=.43*dot(q,q);
     float fleck=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-    float light=halo*.41+glare*.76;
-    float paper=haze*(glowAt(b,87.)*.27+glowAt(b,370.)*.31)+burst*.225;
+    float light=halo*.31+glare*.62;
+    float paper=haze*(glowAt(b,87.)*.16+glowAt(b,370.)*.13)+burst*.072;
     float iris=(smoothstep(7.89,8.41,time)-smoothstep(8.41,9.84,time))*gleam(e,14.);
     float nova=glowAt(sky,224.)*.43+gleam(sky,5.)*.51;
-    vec3 color=vec3(1.,.477,.17)*(light+paper)+vec3(.1,.22,.33)*ref;
+    vec3 color=vec3(1.,.477,.17)*(light+paper)+vec3(.046,.082,.135)*ref;
     color+=vec3(.95,.94,.75)*(iris+nova*smoothstep(25.47,26.49,time));
-    color+=vec3(.66,.67,.59)*burst*gleam(b,3.1);
+    color+=vec3(.58,.55,.42)*burst*gleam(b,5.2);
     color+=vec3(.035,.027,.076)*vignette;
-    float alpha=(1.-exposure)+exposure*(vignette+.016+fleck*.022+.107*light);
+    float alpha=(1.-exposure)+exposure*(vignette+.012+fleck*.011+.16*light+.24*paper);
     gl_FragColor=vec4(color*exposure,alpha);
   }
 `,
@@ -528,16 +551,16 @@ const ndc = (p) => {
 };
 function lighting(t) {
   cape.visible = t < 4 || t >= 22.5;
-  dust.visible = t < 7.33 || (t > 10.25 && t < 19.75) || t >= 22.5;
-  streaks.visible = t > 12.5 && t < 19.75;
+  dust.visible = t < 7.33 || (t >= 10.25 && t < 19.75) || t >= 22.5;
+  streaks.visible = t > release && t < 19.75;
   trail.value.copy(bird.position);
   trail.value.y += 4;
-  haze.value = glow.value * ((t > 7.33 && t < 10.25) || t > 19.75 ? 0 : 1);
+  haze.value = glow.value * ((t >= 7.33 && t < 10.25) || t >= 19.75 ? 0 : 1);
   if (haze.value > 0) spark.value.copy(ndc(trail.value));
   else spark.value.set(-5, -5);
   twinkle.value.copy(ndc(eye.localToWorld(vec(1.31, 0.53, 1.42))));
   skyline.value.set(-5, -5);
-  if (t > 22.49) {
+  if (t >= 22.5) {
     // Lead the flock over the headland and into a single glint over the bay.
     const f = (t - 22.5) / 5.5;
     bird.visible = false;

@@ -1,8 +1,9 @@
 """Offline camera and MP4 renderer. Requires Python Playwright, Chromium and FFmpeg."""
 
-import base64, http.server, os, threading, sys, json, time, subprocess, shutil
+import base64, http.server, os, threading, sys, json, time, shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from encode import encode
 
 os.chdir(Path(__file__).resolve().parents[1])
 out = Path("build")
@@ -44,41 +45,11 @@ def main():
             else:
                 fps = job.get("fps", 24)
                 path = out / (job.get("prefix", "surat-langit") + ".mp4")
-                proc = subprocess.Popen(
-                    [
-                        "ffmpeg",
-                        "-loglevel",
-                        "error",
-                        "-y",
-                        "-f",
-                        "image2pipe",
-                        "-framerate",
-                        str(fps),
-                        "-vcodec",
-                        "mjpeg",
-                        "-i",
-                        "-",
-                        "-vf",
-                        "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
-                        "-colorspace",
-                        "bt709",
-                        "-color_primaries",
-                        "bt709",
-                        "-color_trc",
-                        "bt709",
-                        "-c:v",
-                        "libx264",
-                        "-threads",
-                        "2",
-                        "-preset",
-                        "veryfast",
-                        "-crf",
-                        "15",
-                        "-movflags",
-                        "+faststart",
-                        str(path),
-                    ],
-                    stdin=subprocess.PIPE,
+                proc = encode(
+                    job,
+                    ["-f", "image2pipe", "-vcodec", "mjpeg"],
+                    "scale=in_range=full:out_range=tv:out_color_matrix=bt709",
+                    path,
                 )
                 for n in range(round(job.get("duration", 28) * fps)):
                     proc.stdin.write(frame(w, job.get("start", 0) + n / fps))

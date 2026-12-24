@@ -4,19 +4,25 @@
 
 Seorang gadis berdiri di atas teluk menjelang senja. Ketika bangau kertas di tangannya mengepakkan sayap, ia harus membuka jemarinya.
 
-Film pendek animasi hening berdurasi 28 detik. Tanpa dialog, musik, atau teks di dalam film. Master video menggunakan H.264, 1920 × 1080, 24 fps, dan 672 frame.
+Film animasi 28 detik tanpa dialog atau teks di dalam adegan. Piano dan gesek mengiringi perjalanan bangau di atas suara ombak dan angin. Video H.264 berukuran 1920 × 1080 dengan 24 fps (672 frame) dan audio AAC stereo 48 kHz.
 
 ![Cuplikan Surat Langit](assets/poster.jpg)
 
 ## Menonton
 
-- Putar `Surat-Langit.mp4` untuk menonton hasil akhir dengan laju 24 fps.
-- Buka `Surat-Langit.html` di peramban yang mendukung WebGL 2 untuk menjalankan adegan 3D secara langsung. HTML hasil pengemasan sudah memuat model, gambar, dan Three.js. Pada perangkat lambat, pilih 720p atau 480p.
-- Gunakan Spasi untuk putar atau jeda, panah kiri dan kanan untuk berpindah satu detik, dan F untuk layar penuh bila didukung peramban.
+- Putar `Surat-Langit.mp4` atau tekan tombol putar di halaman film untuk menonton dengan suara.
+- Buka `Surat-Langit.html` di peramban yang mendukung WebGL 2 untuk menjalankan adegan 3D secara langsung. HTML mandiri memuat model, gambar, audio, dan Three.js. Pada perangkat lambat, pilih 720p atau 480p.
+- Di pemutar 3D, gunakan Spasi untuk putar atau jeda, M untuk membisukan atau mengaktifkan suara, panah kiri dan kanan untuk berpindah satu detik, serta F untuk layar penuh bila didukung peramban.
+
+## Musik dan efek suara
+
+Musik instrumental dan rekaman efek dibuat untuk film ini dengan OpenAI Sound. Desir kertas mengiringi lipatan sayap, kepakan mengikuti gerak bangau mulai detik 12,5, dan denting menandai kilau pertama, lepas landas, serta cahaya terakhir.
+
+`assets/surat-langit.m4a` adalah hasil campuran stereo sepanjang 28 detik. Pemutar 3D mengikuti waktu audio, termasuk ketika suara dibisukan. Jika peramban tidak mendukung AAC, animasi tetap berjalan tanpa suara. Untuk mengganti campuran, gunakan berkas AAC berdurasi sama lalu jalankan ulang `npm run build` dan `npm run render`. Untuk Blender, ganti strip suara di Video Sequencer mulai frame 1 atau bangun ulang model.
 
 ## Mengedit di Blender
 
-Buka `Surat-Langit.blend` dengan Blender 4.3.2. Proyek berisi empat koleksi, satu kamera, gerakan yang sudah dipindahkan ke keyframe, dan latar teluk yang tertanam. Gunakan F12 untuk melihat gambar kamera dengan latar. Mode Solid menampilkan model berwarna dan bidang latar polos.
+Buka `Surat-Langit.blend` dengan Blender 4.3.2. Proyek berisi empat koleksi, satu kamera, gerakan yang sudah dipindahkan ke keyframe, serta latar teluk dan audio yang tertanam. Gunakan F12 untuk melihat gambar kamera dengan latar. Mode Solid menampilkan model berwarna dan bidang latar polos.
 
 | Frame pertama | Adegan |
 | ---: | --- |
@@ -62,7 +68,7 @@ python -m pip install -r requirements.txt
 npm run render
 ```
 
-`tools/frames.mjs` mengevaluasi adegan Three.js pada waktu setiap frame. `tools/offline.py` memakai ModernGL untuk menggambar geometri dan shader tersebut dengan antialiasing 4×. FFmpeg menyimpan hasil di `build/surat-langit.mp4`.
+`tools/frames.mjs` mengevaluasi adegan Three.js pada waktu setiap frame. Untuk video 1080p, `tools/offline.py` menggambar pada resolusi 2560 × 1440 dengan antialiasing 4×. FFmpeg memperkecil gambar dengan filter Lanczos. Kedua jalur render menggunakan `tools/encode.py` untuk menyertakan audio dalam `build/surat-langit.mp4`.
 
 Untuk menghasilkan gambar 4K seperti cuplikan di folder `assets`, jalankan perintah berikut.
 

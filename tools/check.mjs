@@ -17,6 +17,11 @@ function state(t) {
 assert.equal(duration, 28);
 assert.equal(Object.keys(parts).length, 22);
 const release = state(12.5);
+const flying = state(16);
+paint(12.5 - 1e-6);
+const before = bird.quaternion.clone();
+paint(12.5);
+assert(before.angleTo(bird.quaternion) < 1e-4, 'crane rotation jumps on release');
 for (let frame = 0; frame < duration * 24; frame++) {
   const t = frame / 24;
   state(t);
@@ -35,8 +40,12 @@ for (let frame = 0; frame < duration * 24; frame++) {
 assert.deepEqual(state(12.5), release, 'seeking must reconstruct the same frame');
 paint(23);
 assert.equal(flock.filter((o) => o.visible).length, 14);
+assert.deepEqual(state(16), flying, 'seeking back from the last shot must restore the flock');
 const file = readFileSync('build/Surat-Langit.html', 'utf8');
 assert(file.includes('data:model/gltf-binary;base64,'));
 assert(file.includes('data:image/png;base64,'));
+const soundtrack = readFileSync('assets/surat-langit.m4a');
+assert.equal(soundtrack.toString('ascii', 4, 8), 'ftyp');
+assert(file.includes('data:audio/mp4;base64,' + soundtrack.toString('base64')));
 assert(!/src="\.\/|href="\.\/|node:fs|\.\/assets\//.test(file));
-console.log('Verified 672 poses, hand contact, shot framing, timeline seeking, and embedded player assets.');
+console.log('Verified 672 poses, release, framing, seeking and embedded player assets including audio.');

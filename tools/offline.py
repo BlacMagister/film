@@ -4,6 +4,7 @@ import base64, json, os, sys, subprocess, time
 from pathlib import Path
 from PIL import Image
 import moderngl as gl
+from encode import encode
 
 os.chdir(Path(__file__).resolve().parents[1])
 root = Path("build")
@@ -33,7 +34,9 @@ out vec4 finalColor;
 
 def render(job):
     begin = time.monotonic()
-    w = job.get("width", 1920)
+    width = job.get("width", 1920)
+    # Supersample the master and keep requested stills at native resolution.
+    w = 2560 if width == 1920 and not job.get("stills") else width
     size = (w, w * 9 // 16)
     base = job.get("prefix", "surat-langit")
     display = ctx.simple_framebuffer(size, samples=4)
@@ -59,43 +62,11 @@ def render(job):
     stills = job.get("stills")
     if not stills:
         output = root / (base + ".mp4")
-        movie = subprocess.Popen(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-y",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "rgb24",
-                "-s",
-                "%dx%d" % size,
-                "-framerate",
-                str(fps),
-                "-i",
-                "pipe:0",
-                "-vf",
-                "vflip,scale=out_color_matrix=bt709,format=yuv420p",
-                "-colorspace",
-                "bt709",
-                "-color_primaries",
-                "bt709",
-                "-color_trc",
-                "bt709",
-                "-c:v",
-                "libx264",
-                "-threads",
-                "2",
-                "-preset",
-                "veryfast",
-                "-crf",
-                "14",
-                "-movflags",
-                "+faststart",
-                str(output),
-            ],
-            stdin=subprocess.PIPE,
+        movie = encode(
+            job,
+            ["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % size],
+            f"vflip,scale={width}:{width * 9 // 16}:flags=lanczos+accurate_rnd:out_color_matrix=bt709",
+            output,
         )
     for n, t in enumerate(
         stills or [job.get("start", 0) + i / fps for i in range(round(job.get("duration", 28) * fps))]

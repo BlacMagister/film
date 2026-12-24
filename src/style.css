@@ -114,6 +114,7 @@ option {
 }
 button {
   width: clamp(21px, 2.7cqw, 54px);
+  min-width: 28px;
 }
 button svg {
   width: clamp(18px, 1.85cqw, 36px);
@@ -128,6 +129,10 @@ button svg {
 }
 #play:hover {
   background: #ffcd91;
+}
+#mute:hover,
+#full:hover {
+  color: #ffcd91;
 }
 button:focus-visible,
 select:focus-visible,
@@ -190,10 +195,18 @@ input::-moz-range-thumb {
 }
 @media (max-width: 640px) {
   #cover {
-    bottom: 13cqw;
+    bottom: max(13cqw, 49px);
   }
   .controls {
     gap: 2.3cqw;
     bottom: 3.1cqw;
+  }
+}
+@media (max-width: 380px) {
+  .controls {
+    gap: 1.6cqw;
+  }
+  .controls time:last-of-type {
+    display: none;
   }
 }
